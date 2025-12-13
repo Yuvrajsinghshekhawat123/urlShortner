@@ -7,35 +7,70 @@
 4.    Perform CRUD Operations
 */
 
-
+ 
 import mysql2 from "mysql2/promise";
 
- let db=null;
- 
- export async function connectDB() {
+let db;
 
-   try{
-      db = await mysql2.createConnection({
-         host: "localhost",
-         user: "root",
-         password: "123240",
-         database: "Url_Shortner"
-      });
+const MAX_RETRIES = 10;
+const DELAY = 3000; // 3 seconds
 
-      console.log("MySQL Connected!");
-   }catch(err){
-      console.error("Failed to connect to DB:", err);
-   }
+export async function connectDB(retries = MAX_RETRIES) {
+  try {
+    db = await mysql2.createConnection({
+      host: "mysql",        // Docker service name
+      user: "root",
+      password: "root",
+      database: "Url_Shortner",
+    });
+
+    console.log("✅ MySQL Connected");
+
+    await createTables();
+
+  } catch (err) {
+    console.error(`❌ DB connection failed. Retries left: ${retries}`);
+
+    if (retries === 0) {
+      console.error("❌ MySQL not reachable. Exiting.");
+      process.exit(1);
+    }
+
+    await new Promise(res => setTimeout(res, DELAY));
+    return connectDB(retries - 1);
+  }
 }
 
+async function createTables() {
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      firstName VARCHAR(100) NOT NULL,
+      lastName VARCHAR(100) NOT NULL,
+      email VARCHAR(100) NOT NULL UNIQUE,
+      password VARCHAR(255) NOT NULL
+    )
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS urlShortner (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      oringinal_url VARCHAR(255) NOT NULL UNIQUE,
+      short_url VARCHAR(100) NOT NULL UNIQUE,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+    )
+  `);
+
+  console.log("✅ Tables ensured");
+}
 
 export function getDB() {
   if (!db) throw new Error("DB not initialized");
   return db;
 }
-
-
-
 
 
 

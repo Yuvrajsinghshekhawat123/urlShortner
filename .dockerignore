@@ -1,0 +1,16 @@
+ # Node modules (already installed inside container)
+node_modules
+
+# Logs
+npm-debug.log
+*.log
+
+# Environment variables
+.env
+
+# Git files
+.git
+.gitignore
+
+# Temporary files
+.DS_Store
